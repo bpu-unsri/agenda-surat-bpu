@@ -187,6 +187,7 @@ const Sesi = {
 
 /* ---------- kerangka (bar atas, menu) ---------- */
 const MENU = [['beranda', 'Beranda', 'beranda'], ['surat', 'Surat Masuk', 'masuk'], ['surat?tab=keluar', 'Surat Keluar', 'keluar'], ['disposisi', 'Disposisi', 'cabang'], ['notifikasi', 'Notifikasi', 'lonceng'], ['menu', 'Menu', 'menu']];
+const MASUK = [['surat', 'Surat Masuk', 'masuk'], ['surat?k=gedung', 'Peminjaman Gedung', 'gedung'], ['surat?k=bus', 'Peminjaman Bus', 'bus']];
 const inisial = n => String(n || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
 const Kerangka = {
   gambar() {
@@ -196,9 +197,15 @@ const Kerangka = {
     const badge = belum ? `<span class="lencana">${belum > 99 ? '99+' : belum}</span>` : '';
     const diBawah = MENU.some(m => m[0] === aktif) ? aktif : aktif.startsWith('surat?k=') ? 'surat' : 'menu';
     $('#bawah').innerHTML = MENU.map(([id, t, i]) => `<a href="#/${id}" class="${diBawah === id ? 'on' : ''}">${ik(i)}<span>${t}</span></a>`).join('');
-    const samping = MENU.slice(0, 2).concat([['surat?k=gedung', 'Peminjaman Gedung', 'gedung'], ['surat?k=bus', 'Peminjaman Bus', 'bus']], MENU.slice(2, 5),[['cari', 'Pencarian', 'cari'], ['laporan', 'Laporan', 'laporan']], Sesi.admin() ? [['agenda', 'Buku Agenda', 'buku']] : [], [['scan', 'Pindai QR', 'qr'], ['menu', 'Menu Lainnya', 'menu']]);
+    const tautan = ([id, t, i]) => `<a href="#/${id}" class="${aktif === id ? 'on' : ''}">${ik(i)}<span>${t}</span></a>`;
+    // Surat Masuk = menu induk berisi tiga pilihan; terbuka sendiri saat salah satunya aktif
+    const dalam = MASUK.some(m => m[0] === aktif);
+    if (this.aktifLalu !== aktif) { this.aktifLalu = aktif; this.bukaMasuk = undefined; }
+    const buka = this.bukaMasuk === undefined ? dalam : this.bukaMasuk;
+    const grup = `<button type="button" class="samping-induk${dalam ? ' dalam' : ''}" data-aksi="bukaMasuk" aria-expanded="${buka}">${ik('masuk')}<span class="tumbuh">Surat Masuk</span><span class="panah">${ik('kanan')}</span></button><div class="samping-sub"${buka ? '' : ' hidden'}>${MASUK.map(tautan).join('')}</div>`;
+    const samping = MENU.slice(2, 5).concat([['cari', 'Pencarian', 'cari'], ['laporan', 'Laporan', 'laporan']], Sesi.admin() ? [['agenda', 'Buku Agenda', 'buku']] : [], [['scan', 'Pindai QR', 'qr'], ['menu', 'Menu Lainnya', 'menu']]);
     $('#samping').innerHTML = `<div class="samping-isi"><div class="merek"><span class="logo">${ik('surat')}</span><span>Agenda Surat<br><span class="kecil muted">${esc(Sesi.boot.atur.instansi)}</span></span></div>` +
-      samping.map(([id, t, i]) => `<a href="#/${id}" class="${aktif === id ? 'on' : ''}">${ik(i)}<span>${t}</span></a>`).join('') + Kalender.html() + `</div><button class="samping-keluar" data-aksi="keluar">${ik('keluar-app')}<span>Keluar</span></button>`;
+      tautan(MENU[0]) + grup + samping.map(tautan).join('') + Kalender.html() + `</div><button class="samping-keluar" data-aksi="keluar">${ik('keluar-app')}<span>Keluar</span></button>`;
     $('#atas [data-badge]') && ($('#atas [data-badge]').innerHTML = ik('lonceng') + badge);
   },
   atas(hal, q) {

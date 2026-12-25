@@ -92,7 +92,7 @@ HAL.surat = {
   gambar([m, k], q) {
     const keluar = q.tab === 'keluar', kk = keluar ? '' : kunciKat(q), kat = KAT[kk], f = filterDaftar(keluar, kk);
     const jumlah = keluar ? k.length : m.filter(s => katDari(s) === kat.kategori).length;
-    const pindah = keluar ? '' : `<div class="seg hpsaja">${Object.entries(KAT).map(([v, x]) => `<a href="#/surat${v ? '?k=' + v : ''}" class="${v === kk ? 'on' : ''}">${v ? x.judul.replace('Peminjaman ', 'Pinjam ') : 'Umum'}</a>`).join('')}</div>`;
+    const pindah = keluar ? '' : `<div class="seg hpsaja">${Object.entries(KAT).map(([v, x]) => `<a href="#/surat${v ? '?k=' + v : ''}" class="${v === kk ? 'on' : ''}">${x.judul}</a>`).join('')}</div>`;
     return `<div class="tumpuk"><div class="baris antara"><div><h1>${keluar ? 'Surat Keluar' : kat.judul}</h1><p class="kecil muted">${jumlah} surat</p></div><a class="btn ${keluar ? 'hijau' : 'utama'}" href="#/catat/${keluar ? 'keluar' : 'masuk' + (kk ? '?k=' + kk : '')}">${ik('plus')}${keluar ? 'Buat Surat' : 'Catat'}</a></div>${pindah}
     <div class="baris"><input class="inp tumbuh" style="margin:0" id="cariSurat" placeholder="Cari no. surat, perihal, ${keluar ? 'tujuan' : 'asal'}…" value="${esc(f.cari)}"><button class="btn" data-aksi="filterSurat" aria-label="Filter">${ik('filter')}${f.sifat || f.status ? '•' : ''}</button></div>
     <div class="daftar" id="daftarSurat"></div></div>`;
@@ -334,6 +334,10 @@ HAL.menu = {
     ${su ? `<div class="rapat">${item('#/pengguna', 'orang', 'Pengguna', 'Akun, peran, unit, nomor WA')}${item('#/referensi', 'daftar', 'Referensi', 'Unit, jenis, klasifikasi, instruksi')}${item('#/pengaturan', 'atur', 'Pengaturan', 'Instansi, nomor surat, WhatsApp, cadangan')}${item('#/ai', 'ai', 'Penyedia AI', 'Pembacaan nomor surat otomatis')}${item('#/log', 'log', 'Log Aktivitas', 'Jejak perubahan')}</div>` : ''}
     <div class="rapat"><button data-aksi="tema">${ik('bulan')}<span class="tumbuh"><b>Mode terang / gelap</b></span></button><button data-aksi="pasang">${ik('pasang')}<span class="tumbuh"><b>Pasang di layar utama</b></span></button><button class="hp" data-aksi="keluar">${ik('keluar-app')}<span class="tumbuh"><b>Keluar</b></span></button></div><div class="hp">${Kalender.html()}</div></div>`;
   }
+};
+AKSI.bukaMasuk = el => {
+  const buka = el.getAttribute('aria-expanded') !== 'true';
+  Kerangka.bukaMasuk = buka; el.setAttribute('aria-expanded', buka); el.nextElementSibling.hidden = !buka;
 };
 AKSI.tema = () => { const t = document.documentElement.dataset.tema === 'gelap' ? 'terang' : 'gelap'; document.documentElement.dataset.tema = t; Simpan.set('as_tema', t); };
 AKSI.pasang = () => { if (promptPasang) { promptPasang.prompt(); promptPasang = null; } else toast('Buka menu peramban lalu pilih "Tambahkan ke layar utama". Di iPhone: tombol Bagikan → Tambah ke Layar Utama.'); };
