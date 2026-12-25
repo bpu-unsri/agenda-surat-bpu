@@ -1,5 +1,5 @@
 /* Hanya aset statis yang disimpan. Data dari Apps Script TIDAK pernah di-cache. Naikkan VERSI setiap rilis. */
-const VERSI = 'agenda-1.1.0';
+const VERSI = 'agenda-1.2.0';
 const ASET = ['./', 'index.html', 'manifest.json', 'css/app.css?v=1.0.0', 'icons/ikon-192.png',
   ...['config', 'ikon', 'inti', 'halaman', 'berkas', 'laporan', 'admin', 'demo', 'mulai', 'ai-setup', 'qrcode', 'jsQR'].map(n => `js/${n}.js?v=1.0.0`),
   ...['400', '500', '600', '700'].map(w => `fonts/plus-jakarta-sans-latin-${w}-normal.woff2`), 'fonts/fira-code-latin-500-normal.woff2'];
