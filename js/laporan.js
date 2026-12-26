@@ -41,9 +41,9 @@ const ttd = () => { const a = Sesi.boot.atur, t = new Intl.DateTimeFormat('id-ID
 
 function barisAgenda(list, masuk, disp) {
   const per = {}; disp.forEach(d => (per[d.id_surat] = per[d.id_surat] || []).push(d.kepada_nama + ' (' + d.status + ')'));
-  return list.slice().sort((a, b) => a.no_agenda < b.no_agenda ? -1 : 1).map(s => [s.no_agenda, tglPendek(masuk ? s.tgl_diterima : s.tgl_surat), s.no_surat, tglPendek(s.tgl_surat), masuk ? s.asal_surat : s.tujuan, s.perihal, s.klasifikasi, (per[s.id] || []).join('; ') || s.status]);
+  return list.slice().sort((a, b) => a.no_agenda < b.no_agenda ? -1 : 1).map(s => [s.no_agenda, tglPendek(masuk ? s.tgl_diterima : s.tgl_surat), s.no_surat, tglPendek(s.tgl_surat), masuk ? s.asal_surat : s.tujuan, s.perihal, [(per[s.id] || []).join('; ') || s.status, s.keterangan].filter(Boolean).join(' · ')]);
 }
-const kepalaAgenda = masuk => ['No. Agenda', masuk ? 'Tgl. Diterima' : 'Tgl. Dibuat', 'No. Surat', 'Tgl. Surat', masuk ? 'Asal' : 'Tujuan', 'Perihal', 'Klasifikasi', 'Disposisi / Keterangan'];
+const kepalaAgenda = masuk => ['No. Agenda', masuk ? 'Tgl. Diterima' : 'Tgl. Dibuat', 'No. Surat', 'Tgl. Surat', masuk ? 'Asal' : 'Tujuan', 'Perihal', 'Disposisi / Keterangan'];
 const tabel = (kepala, baris) => `<table class="t"><thead><tr>${kepala.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${baris.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${kepala.length}">Tidak ada data.</td></tr>`}</tbody></table>`;
 const muatSemua = () => [['masuk.list', {}], ['keluar.list', {}], ['disp.list', {}]];
 
@@ -55,24 +55,24 @@ const hitung = (arr, f) => arr.reduce((o, s) => { const k = f(s); o[k] = (o[k] |
 HAL.laporan = {
   judul: 'Laporan', samping: true, formulir: true, muat: muatSemua,
   gambar() {
-    const f = Router.hst.laporan || (Router.hst.laporan = { j: 'masuk', dari: hariIni().slice(0, 4) + '-01-01', sampai: hariIni(), jenis: '', klas: '', unit: '', status: '', c: '' });
+    const f = Router.hst.laporan || (Router.hst.laporan = { j: 'masuk', dari: hariIni().slice(0, 4) + '-01-01', sampai: hariIni(), jenis: '', status: '', c: '' });
     const sel = (n, arr, awal) => `<select class="inp" data-f="${n}" style="margin:0">${opsi(arr, f[n], awal)}</select>`;
     return `<div class="tumpuk"><h1>Laporan</h1><div class="kartu g2">
     <select class="inp" data-f="j" style="margin:0">${opsi([['masuk', 'Surat Masuk'], ['keluar', 'Surat Keluar']], f.j)}</select><input class="inp" data-f="c" placeholder="Cari…" value="${esc(f.c)}" style="margin:0">
     <label class="kecil">Dari<input type="date" class="inp" data-f="dari" value="${f.dari}"></label><label class="kecil">Sampai<input type="date" class="inp" data-f="sampai" value="${f.sampai}"></label>
-    ${sel('jenis', (Sesi.boot.ref.jenis || []).map(j => j.nama), 'Semua jenis')}${sel('klas', (Sesi.boot.ref.klasifikasi || []).map(k => k.kode), 'Semua klasifikasi')}
-    ${sel('unit', daftarUnit(), 'Semua unit')}${sel('status', f.j === 'masuk' ? ['Baru', 'Didisposisi', 'Diproses', 'Selesai'] : ['Draf', 'Terkirim', 'Arsip'], 'Semua status')}</div>
+    ${sel('jenis', (Sesi.boot.ref.jenis || []).map(j => j.nama), 'Semua jenis')}
+    ${sel('status', f.j === 'masuk' ? ['Baru', 'Didisposisi', 'Diproses', 'Selesai'] : ['Draf', 'Terkirim', 'Arsip'], 'Semua status')}</div>
     <div class="baris bungkus"><button class="btn hijau" id="xl">${ik('unduh')}Excel</button><button class="btn utama" id="pdf">${ik('cetak')}PDF / Cetak</button><span class="muted" id="jml"></span></div><div id="hasil" class="tumpuk"></div></div>`;
   },
   pasang(el, [m, k, d]) {
     const f = Router.hst.laporan; let baris = [], kepala = [];
     const isi = () => {
-      const masuk = f.j === 'masuk', tgl = masuk ? 'tgl_diterima' : 'tgl_surat', unit = masuk ? 'unit_tujuan' : 'unit_pembuat';
-      const h = (masuk ? m : k).filter(s => cocok(s, f.c) && (!f.dari || s[tgl] >= f.dari) && (!f.sampai || s[tgl] <= f.sampai) && (!f.jenis || s.jenis === f.jenis) && (!f.klas || s.klasifikasi === f.klas) && (!f.unit || s[unit] === f.unit) && (!f.status || s.status === f.status));
+      const masuk = f.j === 'masuk', tgl = masuk ? 'tgl_diterima' : 'tgl_surat';
+      const h = (masuk ? m : k).filter(s => cocok(s, f.c) && (!f.dari || s[tgl] >= f.dari) && (!f.sampai || s[tgl] <= f.sampai) && (!f.jenis || s.jenis === f.jenis) && (!f.status || s.status === f.status));
       kepala = kepalaAgenda(masuk); baris = barisAgenda(h, masuk, d);
       const ids = new Set(h.map(s => s.id)), disp = d.filter(x => ids.has(x.id_surat)), selesai = disp.filter(x => x.status === 'Selesai').length;
       $('#jml').textContent = h.length + ' surat';
-      $('#hasil').innerHTML = `<div class="dua">${batangKategori('Per Bulan', hitung(h, s => String(s[tgl]).slice(0, 7)))}${batangKategori('Per Jenis', hitung(h, s => s.jenis))}${batangKategori('Per Unit', hitung(h, s => s[unit]))}
+      $('#hasil').innerHTML = `<div class="dua">${batangKategori('Per Bulan', hitung(h, s => String(s[tgl]).slice(0, 7)))}${batangKategori('Per Jenis', hitung(h, s => s.jenis))}
       ${masuk ? `<div class="kartu"><h3>Penyelesaian Disposisi</h3><strong style="font-size:28px;line-height:40px">${disp.length ? Math.round(selesai / disp.length * 100) : 0}%</strong><p class="muted">${selesai} dari ${disp.length} disposisi selesai</p></div>` : ''}</div>
       <div class="gulir">${tabel(kepala, baris.slice(0, 200))}</div>${baris.length > 200 ? '<p class="kecil muted">Layar menampilkan 200 baris pertama. Excel dan PDF memuat semuanya.</p>' : ''}`;
     };

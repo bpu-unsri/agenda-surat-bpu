@@ -86,7 +86,7 @@ function tandai(teks, cari) {
   const i = t.toLowerCase().indexOf(cari.toLowerCase());
   return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + cari.length)) + '</mark>' + esc(t.slice(i + cari.length));
 }
-const cocok = (s, c) => !c || [s.no_agenda, s.no_surat, s.perihal, s.asal_surat, s.tujuan, s.detail].some(v => String(v || '').toLowerCase().includes(c.toLowerCase()));
+const cocok = (s, c) => !c || [s.no_agenda, s.no_surat, s.perihal, s.asal_surat, s.tujuan, s.keterangan, s.detail].some(v => String(v || '').toLowerCase().includes(c.toLowerCase()));
 HAL.surat = {
   judul: 'Surat', muat: () => [['masuk.list', {}], ['keluar.list', {}]],
   gambar([m, k], q) {
@@ -127,8 +127,8 @@ AKSI.filterSurat = () => {
 /* ---------- rincian surat ---------- */
 function rincianPinjam(s) {
   const d = bacaDetail(s), bus = katDari(s) === 'Bus';
-  const baris = [['Keputusan', d.keputusan], [bus ? 'Bus' : 'Gedung', d.fasilitas], ['Lokasi', d.lokasi], ['Kegiatan', d.acara], ['Pemakaian', rentang(d)], ['Pemohon', d.pemohon], ['No. HP', d.no_hp], ['Kategori', d.kategori_peminjam],
-    ['Biaya', d.biaya ? 'Rp ' + Number(d.biaya).toLocaleString('id-ID') : ''], ['Tujuan', d.tujuan_perjalanan], ['Jam berangkat', d.jam_berangkat], ['Penumpang', d.jumlah_penumpang], ['Catatan', d.catatan_admin]].filter(x => x[1]);
+  const baris = [[bus ? 'Keputusan' : 'Status', d.keputusan], ['Surat Balasan', d.nomor_balasan], [bus ? 'Bus' : 'Gedung', d.fasilitas], ['Lokasi', d.lokasi], ['Kegiatan', d.acara], ['Pemakaian', rentang(d)], ['Pemohon', d.pemohon], ['Instansi', d.instansi], ['No. HP', d.no_hp], ['Kategori', d.kategori_peminjam],
+    ['Biaya', d.biaya ? 'Rp ' + Number(d.biaya).toLocaleString('id-ID') : ''], ['Tujuan', d.tujuan_perjalanan], ['Jam berangkat', d.jam_berangkat], ['Penumpang', d.jumlah_penumpang], ['Catatan', d.catatan_admin], ['ID SIM-Gedung', s.ref_id]].filter(x => x[1]);
   return `<div class="kartu"><h3 style="margin-bottom:8px">Rincian Peminjaman</h3><dl class="rinci">${baris.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
 }
 const barisDaftar = q => (Data.lihat(q.jenis === 'keluar' ? 'keluar.list' : 'masuk.list', {}) || []).find(s => s.id === q.id);
@@ -143,8 +143,8 @@ HAL.detail = {
     const bolehUbah = Sesi.admin() || s.dibuat_oleh === Sesi.me.id;
     let isi = '';
     if (tab === 'rincian') {
-      const baris = masuk ? [['No. Agenda', s.no_agenda], ['Nomor Surat', s.no_surat], ['Tgl. Surat', tglPendek(s.tgl_surat)], ['Tgl. Diterima', tglPendek(s.tgl_diterima)], ['Asal Surat', s.asal_surat], ['Jenis', s.jenis], ['Klasifikasi', s.klasifikasi], ['Unit Tujuan', s.unit_tujuan], ['Lampiran', s.lampiran]]
-        : [['No. Agenda', s.no_agenda], ['Nomor Surat', s.no_surat], ['Tgl. Surat', tglPendek(s.tgl_surat)], ['Tujuan', s.tujuan], ['Jenis', s.jenis], ['Klasifikasi', s.klasifikasi], ['Unit Pembuat', s.unit_pembuat], ['Penandatangan', s.penandatangan]];
+      const baris = masuk ? [['No. Agenda', s.no_agenda], ['Nomor Surat', s.no_surat], ['Tgl. Surat', tglPendek(s.tgl_surat)], ['Tgl. Diterima', tglPendek(s.tgl_diterima)], ['Asal Surat', s.asal_surat], ['Jenis', s.jenis], ['Lampiran', s.lampiran]].concat(katDari(s) === 'Umum' ? [['Keterangan', s.keterangan]] : [])
+        : [['No. Agenda', s.no_agenda], ['Nomor Surat', s.no_surat], ['Tgl. Surat', tglPendek(s.tgl_surat)], ['Tujuan', s.tujuan], ['Jenis', s.jenis], ['Penandatangan', s.penandatangan]];
       isi = `<div class="kartu"><dl class="rinci">${baris.map(([a, b]) => `<dt>${a}</dt><dd class="${a.startsWith('No') ? 'mono' : ''}">${esc(b || '-')}</dd>`).join('')}</dl></div>
       ${masuk && katDari(s) !== 'Umum' ? rincianPinjam(s) : ''}
       ${d && d.kaitan ? `<a class="kartu baris klik" href="#/surat/${d.kaitan.jenis}/${d.kaitan.id}">${ik('tautan')}<span class="tumbuh"><span class="kecil muted">${d.kaitan.jenis === 'keluar' ? 'Surat balasan' : 'Surat permohonan'}</span><span class="mono potong">${esc(d.kaitan.no_surat)}</span></span>${ik('kanan')}</a>` : ''}
@@ -154,7 +154,7 @@ HAL.detail = {
     } else if (tab === 'berkas') {
       isi = s.berkas ? `<div class="kartu tumpuk"><div class="baris">${ik('berkas')}<span class="mono tumbuh potong">${esc(d ? d.nama_berkas : 'Berkas surat')}</span></div>
       <div class="g2"><button class="btn utama" data-aksi="lihatBerkas">${ik('mata')}Lihat</button><button class="btn" data-aksi="unduhBerkas">${ik('unduh')}Unduh</button></div><div id="pratinjau"></div></div>`
-        : `<div class="kartu">${kosong('berkas', 'Belum ada berkas.', bolehUbah ? `<a class="btn utama" href="#/catat/${q.jenis}/${s.id}">Unggah berkas</a>` : '')}</div>`;
+        : `<div class="kartu">${kosong('berkas', 'Belum ada berkas.', bolehUbah ? `<a class="btn utama" href="#/catat/${q.jenis}/${s.id}${masuk && katDari(s) !== 'Umum' ? '?k=' + katDari(s).toLowerCase() : ''}">Unggah berkas</a>` : '')}</div>`;
     } else if (!d) isi = '<div class="sk"></div>';
     else if (tab === 'disposisi') {
       isi = `<div class="baris antara"><h2>Daftar Disposisi</h2>${Sesi.admin() ? `<button class="btn utama" data-aksi="buatDisposisi" data-id="${s.id}">${ik('plus')}Buat Disposisi</button>` : ''}</div>` +
@@ -174,7 +174,8 @@ const reqDetail = () => [['surat.detail', { jenis: Router.q.jenis, id: Router.q.
 AKSI.tabDetail = el => { history.replaceState(null, '', `#/surat/${Router.q.jenis}/${Router.q.id}?tab=${el.dataset.v}`); Router.segarkan(); };
 AKSI.statusKeluar = el => sibuk(el, async () => { await tulis('keluar.status', { id: Router.q.id, status: el.dataset.v }, { sesudah: reqDetail().concat([['keluar.list', {}]]) }); Router.segarkan(); });
 AKSI.hapusSurat = async () => {
-  if (!await yakin('Hapus permanen surat ini beserta disposisinya? Berkas dipindah ke Sampah Drive. Data tidak bisa dikembalikan.', 'Hapus permanen', true)) return;
+  const tertaut = (barisDaftar(Router.q) || {}).ref_id;
+  if (!await yakin('Hapus permanen surat ini beserta disposisinya? Berkas dipindah ke Sampah Drive. Data tidak bisa dikembalikan.' + (tertaut ? ' Jadwal di SIM-Gedung TIDAK ikut dihapus.' : ''), 'Hapus permanen', true)) return;
   const jenis = Router.q.jenis;
   await tulis('surat.hapus', { jenis, id: Router.q.id }, { sesudah: [['masuk.list', {}], ['keluar.list', {}], ['dash.data', {}]] });
   Router.ganti('#/surat' + (jenis === 'keluar' ? '?tab=keluar' : ''));
@@ -282,18 +283,17 @@ HAL.cari = {
     const f = Router.hst.cari || (Router.hst.cari = { c: '', sifat: '', status: '', unit: '', klas: '', dari: '', sampai: '' });
     const sel = (n, arr, awal) => `<select class="inp" data-f="${n}" style="margin:0">${opsi(arr, f[n], awal)}</select>`;
     return `<div class="tumpuk"><input class="inp" style="margin:0" id="cq" placeholder="Nomor, perihal, asal / tujuan…" value="${esc(f.c)}">
-    <details ${f.sifat || f.unit || f.status || f.dari || f.klas ? 'open' : ''}><summary class="btn">${ik('filter')}Filter</summary><div class="g2" style="margin-top:8px">
+    <details ${f.sifat || f.status || f.dari ? 'open' : ''}><summary class="btn">${ik('filter')}Filter</summary><div class="g2" style="margin-top:8px">
     <label class="kecil">Dari tanggal<input type="date" class="inp" data-f="dari" value="${f.dari}"></label><label class="kecil">Sampai<input type="date" class="inp" data-f="sampai" value="${f.sampai}"></label>
-    ${sel('sifat', ['Biasa', 'Penting', 'Segera', 'Rahasia'], 'Semua sifat')}${sel('status', ['Baru', 'Didisposisi', 'Diproses', 'Selesai', 'Draf', 'Terkirim', 'Arsip'], 'Semua status')}
-    ${sel('unit', daftarUnit(), 'Semua unit')}${sel('klas', (Sesi.boot.ref.klasifikasi || []).map(k => k.kode), 'Semua klasifikasi')}</div></details>
+    ${sel('sifat', ['Biasa', 'Penting', 'Segera', 'Rahasia'], 'Semua sifat')}${sel('status', ['Baru', 'Didisposisi', 'Diproses', 'Selesai', 'Draf', 'Terkirim', 'Arsip'], 'Semua status')}</div></details>
     <div id="hasil" class="tumpuk"></div></div>`;
   },
   pasang(el, [m, k]) {
     const f = Router.hst.cari;
     const isi = () => {
-      if (!f.c && !f.sifat && !f.status && !f.unit && !f.klas && !f.dari && !f.sampai) return $('#hasil').innerHTML = kosong('cari', 'Ketik kata kunci atau pilih filter.');
-      const saring = (arr, tgl, unit) => arr.filter(s => cocok(s, f.c) && (!f.sifat || s.sifat === f.sifat) && (!f.status || s.status === f.status) && (!f.unit || s[unit] === f.unit) && (!f.klas || s.klasifikasi === f.klas) && (!f.dari || s[tgl] >= f.dari) && (!f.sampai || s[tgl] <= f.sampai));
-      const a = saring(m, 'tgl_diterima', 'unit_tujuan'), b = saring(k, 'tgl_surat', 'unit_pembuat');
+      if (!f.c && !f.sifat && !f.status && !f.dari && !f.sampai) return $('#hasil').innerHTML = kosong('cari', 'Ketik kata kunci atau pilih filter.');
+      const saring = (arr, tgl) => arr.filter(s => cocok(s, f.c) && (!f.sifat || s.sifat === f.sifat) && (!f.status || s.status === f.status) && (!f.dari || s[tgl] >= f.dari) && (!f.sampai || s[tgl] <= f.sampai));
+      const a = saring(m, 'tgl_diterima'), b = saring(k, 'tgl_surat');
       $('#hasil').innerHTML = `${a.length ? `<h2>Surat Masuk (${a.length})</h2><div class="daftar">${a.slice(0, 30).map(s => kartuMasuk(s, f.c)).join('')}</div>` : ''}${b.length ? `<h2 style="color:var(--out)">Surat Keluar (${b.length})</h2><div class="daftar">${b.slice(0, 30).map(s => kartuKeluar(s, f.c)).join('')}</div>` : ''}${a.length + b.length ? '' : kosong('cari', 'Tidak ditemukan.')}`;
     };
     isi();
@@ -331,7 +331,7 @@ HAL.menu = {
     return `<div class="tumpuk"><h1>Menu</h1>
     <div class="rapat">${item('#/profil', 'akun', esc(Sesi.me.nama), esc(Sesi.me.peran + (Sesi.me.unit ? ' · ' + Sesi.me.unit : '')))}</div>
     <div class="rapat hp">${item('#/cari', 'cari', 'Pencarian', 'Cari dan saring semua surat')}${item('#/laporan', 'laporan', 'Laporan', 'Rekap, grafik, unduh Excel/PDF', 'hp')}${Sesi.admin() ? item('#/agenda', 'buku', 'Buku Agenda', 'Cetak resmi per periode', 'hp') : ''}${item('#/scan', 'qr', 'Pindai QR', 'Buka surat dari lembar disposisi', 'hp')}</div>
-    ${su ? `<div class="rapat">${item('#/pengguna', 'orang', 'Pengguna', 'Akun, peran, unit, nomor WA')}${item('#/referensi', 'daftar', 'Referensi', 'Unit, jenis, klasifikasi, instruksi')}${item('#/pengaturan', 'atur', 'Pengaturan', 'Instansi, nomor surat, WhatsApp, cadangan')}${item('#/ai', 'ai', 'Penyedia AI', 'Pembacaan nomor surat otomatis')}${item('#/log', 'log', 'Log Aktivitas', 'Jejak perubahan')}</div>` : ''}
+    ${su ? `<div class="rapat">${item('#/pengguna', 'orang', 'Pengguna', 'Akun, peran, unit, nomor WA')}${item('#/referensi', 'daftar', 'Referensi', 'Unit, jenis, instruksi, penandatangan')}${item('#/pengaturan', 'atur', 'Pengaturan', 'Instansi, nomor surat, WhatsApp, cadangan')}${item('#/ai', 'ai', 'Penyedia AI', 'Pembacaan nomor surat otomatis')}${item('#/log', 'log', 'Log Aktivitas', 'Jejak perubahan')}</div>` : ''}
     <div class="rapat"><button data-aksi="tema">${ik('bulan')}<span class="tumbuh"><b>Mode terang / gelap</b></span></button><button data-aksi="pasang">${ik('pasang')}<span class="tumbuh"><b>Pasang di layar utama</b></span></button><button class="hp" data-aksi="keluar">${ik('keluar-app')}<span class="tumbuh"><b>Keluar</b></span></button></div><div class="hp">${Kalender.html()}</div></div>`;
   }
 };

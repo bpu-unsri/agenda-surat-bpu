@@ -7,7 +7,7 @@ const Demo = {
     const lama = Simpan.get('as_demo_' + CFG.VERSI);
     this.gas = BuatGas(lama, {
       email: 'super@demo.id',
-      fetch: url => url.includes(':generateContent') ? [200, JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ no_surat: '005/CONTOH-AI/XII/2026', tgl_surat: hariIni(), asal_surat: 'Contoh hasil AI (mode demo)', perihal: 'Contoh bacaan AI - bukan isi surat Anda' }) }] } }] })] : [503, '{"error":{"message":"Mode demo tidak terhubung ke internet"}}']
+      fetch: url => url.includes(':generateContent') ? [200, JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ no_surat: '005/CONTOH-AI/XII/2026', tgl_surat: hariIni(), asal_surat: 'Contoh hasil AI (mode demo)', tujuan: 'Contoh tujuan (mode demo)', perihal: 'Contoh bacaan AI - bukan isi surat Anda' }) }] } }] })] : [503, '{"error":{"message":"Mode demo tidak terhubung ke internet"}}']
     });
     this.srv = BuatServer(this.gas);
     if (!lama) { isiContoh(this.srv, this.gas, hariIni()); this.simpan(); }
@@ -48,7 +48,7 @@ function isiContoh(srv, gas, now) {
   disp(0, 'Bagian Tata Usaha', 'Hadiri/wakili dan siapkan bahan paparan capaian unit kerja.', 1);
   disp(2, 'Bagian Tata Usaha', 'Untuk diketahui dan arsipkan salinan daftar nominatif terbaru.', 5);
   disp(3, 'Bagian Keuangan', 'Segera tindak lanjuti dan cocokkan bukti pengeluaran.', 0);
-  [['Gedung', '2408/UN9.FT/SB2.AF.AF1/2026', 'Fakultas Teknik', 'Permohonan pemakaian Auditorium – Seminar Nasional', { fasilitas: 'Auditorium Utama Indralaya', lokasi: 'Indralaya', acara: 'Seminar Nasional', tgl_mulai: maju(12), tgl_selesai: maju(13), pemohon: 'Panitia Seminar', kategori_peminjam: 'Internal Unsri' }],
-    ['Bus', '115/UN9.FP/TU/2026', 'Fakultas Pertanian', 'Permohonan pemakaian bus – Kuliah Lapangan', { fasilitas: 'Bus Kampus 01', tgl_mulai: maju(6), tgl_selesai: maju(6), acara: 'Kuliah Lapangan', tujuan_perjalanan: 'Pagar Alam', jam_berangkat: '06:00', jumlah_penumpang: '40', pemohon: 'Koordinator Praktikum' }]]
+  [['Gedung', '2408/UN9.FT/SB2.AF.AF1/2026', 'Fakultas Teknik', 'Permohonan pemakaian Auditorium – Seminar Nasional', { fasilitas: 'Auditorium Utama Indralaya', lokasi: 'Indralaya', acara: 'Seminar Nasional', tgl_mulai: maju(12), tgl_selesai: maju(13), pemohon: 'Panitia Seminar', no_hp: '081234567890', instansi: 'Fakultas Teknik', kategori_peminjam: 'Internal Unsri' }],
+    ['Bus', '115/UN9.FP/TU/2026', 'Fakultas Pertanian', 'Permohonan pemakaian bus – Kuliah Lapangan', { fasilitas: 'Bus Kampus 01', tgl_mulai: maju(6), tgl_selesai: maju(6), acara: 'Kuliah Lapangan', instansi: 'Fakultas Pertanian', no_hp: '081234567891', kategori_peminjam: 'Internal Unsri', tujuan_perjalanan: 'Pagar Alam', jam_berangkat: '06:00', jumlah_penumpang: '40', pemohon: 'Koordinator Praktikum' }]]
     .forEach(x => post('masuk.simpan', { kategori: x[0], tgl_diterima: mundur(1), tgl_surat: mundur(2), no_surat: x[1], asal_surat: x[2], perihal: x[3], detail: x[4] }, a));
 }

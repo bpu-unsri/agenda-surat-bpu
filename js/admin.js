@@ -47,7 +47,7 @@ AKSI.formPengguna = el => {
   });
 };
 
-const REF = [['unit', 'Unit', 'Kode unit (untuk nomor surat)'], ['klasifikasi', 'Klasifikasi Arsip', 'Kode, mis. TU.01'], ['jenis', 'Jenis Surat', ''], ['instruksi', 'Instruksi Disposisi', ''], ['penandatangan', 'Penandatangan', '']];
+const REF = [['unit', 'Unit', 'Kode unit (untuk nomor surat)'], ['jenis', 'Jenis Surat', ''], ['instruksi', 'Instruksi Disposisi', ''], ['penandatangan', 'Penandatangan', '']];
 HAL.referensi = {
   judul: 'Referensi', kembali: true, sempit: true, formulir: true,
   gambar() {
@@ -63,7 +63,7 @@ HAL.referensi = {
 AKSI.hapusRef = async el => { if (!await yakin(`Hapus "${el.dataset.n}" dari referensi?`, 'Hapus', true)) return; await tulis('ref.simpan', { tipe: el.dataset.t, nama: el.dataset.n, hapus: true }); Router.segarkan(); };
 
 const ATUR = [['Instansi & Laporan', [['instansi', 'Nama instansi (singkat)'], ['kop', 'Kop surat (nama lengkap)'], ['alamat', 'Alamat'], ['pimpinan', 'Nama/jabatan pimpinan pemberi disposisi'], ['pengesah', 'Nama pengesah buku agenda'], ['jabatan_pengesah', 'Jabatan pengesah']]],
-  ['Surat', [['format_nomor', 'Format nomor keluar: {urut} {kode_unit} {kode_klasifikasi} {bulan} {tahun}'], ['maks_mb', 'Batas ukuran berkas (MB)'], ['url_aplikasi', 'URL aplikasi (untuk tautan di WhatsApp)']]],
+  ['Surat', [['format_nomor', 'Format nomor keluar: {urut} {kode_unit} {bulan} {tahun}'], ['maks_mb', 'Batas ukuran berkas (MB)'], ['url_aplikasi', 'URL aplikasi (untuk tautan di WhatsApp)']]],
   ['WhatsApp (Fonnte)', [['wa_aktif', 'Kirim WhatsApp (Ya / Tidak)'], ['wa_masuk_tambahan', 'Nomor tambahan untuk surat masuk (pisahkan koma)'], ['wa_keluar_tambahan', 'Nomor tambahan untuk surat keluar'], ['tpl_masuk', 'Templat surat masuk', 1], ['tpl_keluar', 'Templat surat keluar', 1], ['tpl_disposisi', 'Templat disposisi', 1], ['tpl_ingat', 'Templat pengingat', 1]]]];
 HAL.pengaturan = {
   judul: 'Pengaturan', kembali: true, sempit: true, formulir: true, muat: () => hanyaSuper() ? [['atur.ambil', {}]] : [],

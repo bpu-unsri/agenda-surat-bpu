@@ -138,26 +138,59 @@ function editorDialog(hal, simpan) {
 }
 
 /* ---------- formulir catat / ubah ---------- */
-function formPinjam(jenis, d) {
-  const bus = jenis === 'bus';
-  const i = (n, label, wajib, extra) => `<label class="f">${label}${wajib ? ' <b>*</b>' : ''}<input class="inp" name="detail_${n}" value="${esc(d[n] || '')}" ${wajib ? 'required' : ''} ${extra || ''}></label>`;
-  return `<div class="kartu tumpuk"><h3>Rincian Peminjaman ${bus ? 'Bus' : 'Gedung'}</h3>
-    ${i('fasilitas', bus ? 'Bus / armada' : 'Gedung / ruang', 1)}${i('lokasi', 'Lokasi kampus')}${i('acara', 'Nama kegiatan')}
-    <div class="g2">${i('tgl_mulai', 'Mulai', 1, 'type="date"')}${i('tgl_selesai', 'Selesai', 1, 'type="date"')}</div>
-    ${bus ? i('tujuan_perjalanan', 'Tujuan perjalanan') + `<div class="g2">${i('jam_berangkat', 'Jam berangkat', 0, 'type="time"')}${i('jumlah_penumpang', 'Jumlah penumpang', 0, 'type="number" min="0"')}</div>` : ''}
-    <div class="g2">${i('pemohon', 'Nama pemohon')}${i('no_hp', 'No. HP', 0, 'inputmode="tel"')}</div>
-    <div class="g2"><label class="f">Kategori peminjam<select class="inp" name="detail_kategori_peminjam">${opsi(['Internal Unsri', 'Umum'], d.kategori_peminjam, '—')}</select></label>${i('biaya', 'Biaya (Rp)', 0, 'type="number" min="0"')}</div></div>`;
+/* Peminjaman Gedung & Bus: isian dan urutannya sama dengan Input Booking Manual di SIM-Gedung */
+const daftarFasilitas = (g, bus) => ((g && g.daftar) || []).filter(x => (x.kategori === 'Bus Kampus') === bus);
+const peminjamanDiputus = (s, d) => !!s.ref_id && (d.keputusan === 'Disetujui' || d.keputusan === 'Ditolak');
+function formPinjam(s, d, g, admin, now, bus) {
+  const diputus = peminjamanDiputus(s, d), daftar = daftarFasilitas(g, bus), apa = bus ? 'Bus' : 'Gedung', mati = diputus ? 'disabled' : '', wajib = diputus ? '' : 'required';
+  const pilihan = (daftar.find(x => x.id === d.gedung_id) || daftar.find(x => x.nama === d.fasilitas) || {}).id || '';
+  const bintang = ' <b>*</b>';
+  const inp = (nama, label, perlu, nilai, extra) => `<label class="f">${label}${perlu ? bintang : ''}<input class="inp" name="${nama}" value="${esc(nilai || '')}" ${perlu ? wajib : ''} ${extra || ''}></label>`;
+  const det = (n, label, perlu, extra, awal) => inp('detail_' + n, label, perlu, d[n] || awal, (extra || '') + ' ' + mati);
+  const kategori = d.kategori_peminjam || 'Internal Unsri', status = d.keputusan || 'Menunggu Verifikasi';
+  const opsiStatus = [['Menunggu Verifikasi', '⏳ Menunggu Verifikasi'], ['Disetujui', '✅ Disetujui (Kunci Jadwal Langsung)']].concat(status === 'Ditolak' ? [['Ditolak', '❌ Ditolak']] : []);
+  const gedung = daftar.length
+    ? `<label class="f">Pilih ${apa}${bintang}<select class="inp" name="detail_gedung_id" ${wajib} ${mati}><option value="">— Pilih ${apa.toLowerCase()} —</option>${daftar.map(x => `<option value="${esc(x.id)}" ${x.id === pilihan ? 'selected' : ''} ${!x.aktif && x.id !== pilihan ? 'disabled' : ''}>${esc(x.nama)} — ${esc(x.lokasi)}${x.aktif ? '' : ' (perawatan)'}</option>`).join('')}</select></label>`
+    : det('fasilitas', 'Nama ' + apa, 1);
+  const catatan = !g.tersambung ? `<div class="banner">Belum tersambung ke SIM-Gedung. Ketik nama ${apa.toLowerCase()}; jadwal tidak dibuat otomatis.</div>`
+    : g.galat ? `<div class="banner">${esc(g.galat)}${daftar.length ? ' Daftar memakai salinan terakhir.' : ''}</div>`
+    : diputus ? '<div class="banner">Jadwal sudah diputuskan. Ubah gedung, tanggal, atau keputusan di SIM-Gedung; di sini hanya data surat dan catatan.</div>'
+    : !daftar.length && !s.ref_id ? `<div class="banner">Belum ada ${apa.toLowerCase()} di SIM-Gedung. Tambahkan lewat Kelola Data Gedung${bus ? ' dengan kategori Bus Kampus' : ''}; sementara itu jadwal tidak dibuat otomatis.</div>`
+    : !s.id ? '<p class="kecil muted">Disimpan juga ke jadwal SIM-Gedung. Pemohon menerima WhatsApp bila notifikasi SIM-Gedung aktif.</p>' : '';
+  return `<div class="kartu tumpuk"><h3>Data Peminjaman</h3>${catatan}${gedung}
+    <div class="g2">${det('pemohon', 'Nama Peminjam', 1)}${det('no_hp', 'No. WhatsApp', 1, 'type="tel" inputmode="tel"')}</div>
+    <div class="g2"><label class="f">Kategori${bintang}<select class="inp" name="detail_kategori_peminjam" ${mati}>${[['Internal Unsri', 'Internal UNSRI'], ['Umum', 'Umum / Eksternal']].map(([v, t]) => `<option value="${v}" ${v === kategori ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${det('instansi', 'Instansi / Unit', 1, '', s.asal_surat)}</div>
+    ${det('acara', 'Nama Acara', 1)}
+    ${bus ? det('tujuan_perjalanan', 'Tujuan Perjalanan') + `<div class="g2">${det('jam_berangkat', 'Jam Berangkat', 0, 'type="time"')}${det('jumlah_penumpang', 'Jumlah Penumpang', 0, 'type="number" min="0"')}</div>` : ''}
+    <div class="g2">${inp('no_surat', 'Nomor Surat Permohonan', 0, s.no_surat === '-' ? '' : s.no_surat, 'placeholder="2408/UN9.FT/SB2.AF.AF1/2026"')}${inp('tgl_surat', 'Tanggal Surat', 0, s.tgl_surat || now, 'type="date"' + (s.id ? '' : ' data-bawaan="1"'))}</div>
+    <div class="g2">${det('tgl_mulai', 'Tanggal Mulai', 1, 'type="date"', now)}${det('tgl_selesai', 'Tanggal Selesai', 1, 'type="date"', now)}</div>
+    <div class="g2">${det('biaya', 'Total Biaya (Rp)', 0, 'type="number" min="0"', '0')}<label class="f">Status Langsung${bintang}<select class="inp" name="detail_keputusan" ${mati}>${opsiStatus.map(([v, t]) => `<option value="${v}" ${v === status ? 'selected' : ''} ${v === 'Disetujui' && !admin && status !== v ? 'disabled' : ''}>${t}</option>`).join('')}</select></label></div>
+    <div id="boxNomor" ${status === 'Disetujui' ? '' : 'hidden'}>${det('nomor_balasan', 'Nomor Surat Balasan (dari aplikasi penomoran)', 0, 'placeholder="0502/UN9.BPU/SB3.BPU3/2026"' + (status === 'Disetujui' && !diputus ? ' required' : ''))}</div></div>`;
+}
+/* total biaya = tarif gedung × jumlah hari, dan kotak nomor balasan mengikuti status */
+function pasangFormPinjam(f, g, bus) {
+  const hitung = () => {
+    const x = f.detail_gedung_id && daftarFasilitas(g, bus).find(r => r.id === f.detail_gedung_id.value); if (!x) return;
+    const m = f.detail_tgl_mulai.value, s = f.detail_tgl_selesai.value;
+    const hari = m && s && s >= m ? Math.round((new Date(s + 'T00:00:00') - new Date(m + 'T00:00:00')) / 86400000) + 1 : 1;
+    f.detail_biaya.value = (f.detail_kategori_peminjam.value === 'Internal Unsri' ? x.tarifInternal : x.tarifUmum) * hari;
+  };
+  f.addEventListener('change', e => {
+    const n = e.target.name;
+    if (['detail_gedung_id', 'detail_kategori_peminjam', 'detail_tgl_mulai', 'detail_tgl_selesai'].includes(n)) hitung();
+    if (n === 'detail_keputusan') { const ya = e.target.value === 'Disetujui'; $('#boxNomor').hidden = !ya; f.detail_nomor_balasan.required = ya; }
+  });
 }
 const Lampiran = { halaman: [], pdf: null, kosongkan() { this.halaman = []; this.pdf = null; }, ada() { return !!(this.pdf || this.halaman.length); } };
 function gambarLampiran() {
   const el = $('#lampiran'); if (!el) return;
   const maks = Sesi.boot.atur.maks_mb, n = Lampiran.halaman.length;
   const rahasia = ($('#sifat .on') || {}).textContent === 'Rahasia';
-  el.innerHTML = `<div class="baris antara"><h3>Berkas Surat</h3>${n > 1 ? `<span class="chip c-out">${n} halaman → 1 PDF</span>` : ''}</div>
+  el.innerHTML = `<div class="baris antara"><h3>${['Gedung', 'Bus'].includes($('#fSurat').dataset.kat) ? 'Upload Berkas Fisik / Disposisi (Opsional)' : 'Berkas Surat'}</h3>${n > 1 ? `<span class="chip c-out">${n} halaman → 1 PDF</span>` : ''}</div>
   <div class="unggah"><div class="baris" style="justify-content:center;flex-wrap:wrap"><button type="button" class="btn" data-aksi="pilihBerkas">${ik('folder')}Pilih File</button><button type="button" class="btn utama" data-aksi="ambilFoto">${ik('kamera')}Ambil Foto</button></div><span class="kecil muted">PDF, JPG, PNG maksimal ${maks} MB</span></div>
   ${Lampiran.pdf ? `<div class="baris kartu">${ik('berkas')}<span class="tumbuh potong">${esc(Lampiran.pdf.nama)}</span><button type="button" class="ikonbtn" data-aksi="buangPdf" aria-label="Hapus berkas">${ik('sampah')}</button></div>` : ''}
   ${n ? `<div class="halaman-berkas">${Lampiran.halaman.map((h, i) => `<div class="hb" data-aksi="suntingHal" data-i="${i}"><img src="${h.url}" alt="Halaman ${i + 1}"><button type="button" data-aksi="buangHal" data-i="${i}" aria-label="Hapus halaman">${ik('x')}</button></div>`).join('')}</div>` : ''}
-  ${Lampiran.ada() && $('#fSurat').dataset.jenis === 'masuk' ? `<button type="button" class="btn aksen penuh" data-aksi="bacaAi" ${rahasia ? 'disabled' : ''}>${ik('ai')}Baca Nomor Surat Otomatis (AI)</button>
+  ${Lampiran.ada() ? `<button type="button" class="btn aksen penuh" data-aksi="bacaAi" ${rahasia ? 'disabled' : ''}>${ik('ai')}Baca Nomor Surat Otomatis (AI)</button>
   <span class="kecil muted">${rahasia ? 'Surat rahasia tidak dikirim ke AI. Isi manual.' : 'Halaman pertama dikirim ke layanan AI. Hasilnya saran, periksa sebelum menyimpan.'}</span>` : ''}
   <input type="file" id="file" accept="application/pdf,image/jpeg,image/png" multiple hidden>`;
   $('#file').onchange = e => terimaBerkas(Array.from(e.target.files)).catch(er => toast(er.message, 'bad'));
@@ -197,75 +230,81 @@ async function paketBerkas() {
 AKSI.bacaAi = el => sibuk(el, async () => {
   const f = $('#fSurat');
   const kirim = Lampiran.pdf ? { b64: Lampiran.pdf.b64, mime: 'application/pdf' } : { b64: b64Dari(Lampiran.halaman[0].url), mime: 'image/jpeg' };
-  const h = (await API.panggil('ai.baca', Object.assign(kirim, { sifat: $('#sifat .on').textContent }), { batasMs: 90000 })).data;
+  const h = (await API.panggil('ai.baca', Object.assign(kirim, { sifat: ($('#sifat .on') || {}).textContent || 'Biasa' }), { batasMs: 90000 })).data;
   let terisi = 0;
-  ['no_surat', 'tgl_surat', 'asal_surat', 'perihal'].forEach(n => { const i = f[n]; if (i && h[n] && !i.value.trim()) { i.value = h[n]; i.classList.add('ai'); terisi++; } });
+  ['no_surat', 'tgl_surat', f.dataset.jenis === 'keluar' ? 'tujuan' : 'asal_surat', 'perihal'].forEach(n => {
+    if (n === 'no_surat' && /^[\/.]/.test(h[n] || '')) return;   // nomor belum diberi nomor urut: jangan dipakai
+    const i = f[n] || (n === 'asal_surat' ? f.detail_instansi : null);   // form peminjaman: asal surat = instansi
+    if (i && !i.disabled && h[n] && (!i.value.trim() || i.dataset.bawaan)) { i.value = h[n]; delete i.dataset.bawaan; i.classList.add('ai'); terisi++; }
+  });
   cekGanda();
   toast(terisi ? `${terisi} isian dibaca oleh ${h.penyedia}. Periksa kembali sebelum menyimpan.` : h.no_surat ? 'Nomor terbaca: ' + h.no_surat + ' (isian sudah terisi, tidak ditimpa).' : 'Tidak ada isian baru yang terbaca.');
 });
 function cekGanda() {
   const f = $('#fSurat'), el = $('#ganda'); if (!f || !el || f.dataset.jenis !== 'masuk') return;
   const n = v => String(v || '').toLowerCase().replace(/\s+/g, '');
-  const d = (Data.lihat('masuk.list', {}) || []).find(s => s.id !== f.dataset.id && n(f.no_surat.value) && n(s.no_surat) === n(f.no_surat.value) && n(s.asal_surat) === n(f.asal_surat.value));
+  const asal = f.asal_surat || f.detail_instansi;
+  const d = (Data.lihat('masuk.list', {}) || []).find(s => s.id !== f.dataset.id && n(f.no_surat.value) && n(s.no_surat) === n(f.no_surat.value) && n(s.asal_surat) === n(asal && asal.value));
   el.hidden = !d;
   if (d) el.innerHTML = `${ik('segitiga')}<div>Surat dengan nomor dan asal yang sama sudah tercatat. <a href="#/surat/masuk/${d.id}"><u><b>Lihat?</b></u></a></div>`;
 }
 HAL.catat = {
   judul: 'Catat Surat', kembali: true, sempit: true, formulir: true,
-  muat: q => q.id ? [['surat.detail', { jenis: q.jenis, id: q.id }]] : [['masuk.list', {}]].slice(0, 0),
+  muat: q => (q.id ? [['surat.detail', { jenis: q.jenis, id: q.id }]] : []).concat(q.jenis !== 'keluar' && kunciKat(q) ? [['gedung.daftar', {}]] : []),
   kepala: q => (q.id ? 'Ubah ' : q.jenis === 'keluar' ? 'Buat ' : 'Catat ') + (q.jenis === 'keluar' ? 'Surat Keluar' : KAT[kunciKat(q)].judul),
-  gambar([d], q) {
+  gambar(data, q) {
+    const d = q.id ? data[0] : null, pinjam = q.jenis !== 'keluar' && !!kunciKat(q), bus = kunciKat(q) === 'bus';
     const masuk = q.jenis !== 'keluar', s = d ? d.surat : {}, ref = Sesi.boot.ref, admin = Sesi.admin(), now = hariIni();
     const inp = (n, label, wajib, extra) => `<label class="f">${label}${wajib ? ' <b>*</b>' : ''}<input class="inp${n === 'no_surat' ? ' mono' : ''}" name="${n}" value="${esc(s[n] || '')}" ${wajib ? 'required' : ''} ${extra || ''}></label>`;
-    const tgl = (n, label, def) => `<label class="f">${label} <b>*</b><input class="inp" type="date" name="${n}" value="${esc(s[n] || def)}" required></label>`;
-    const jenis = (ref.jenis || []).map(j => j.nama), klas = (ref.klasifikasi || []).map(k => [k.kode, k.kode + ' — ' + k.nama]);
-    const unitF = masuk ? 'unit_tujuan' : 'unit_pembuat';
-    const unit = admin && !(q.id && !masuk) ? `<label class="f">${masuk ? 'Unit Tujuan' : 'Unit Pembuat'}<select class="inp" name="${unitF}">${opsi(daftarUnit(), s[unitF] != null ? s[unitF] : (masuk ? '' : Sesi.me.unit), '—')}</select></label>`
-      : `<label class="f">${masuk ? 'Unit Tujuan' : 'Unit Pembuat'}<input class="inp" value="${esc(s[unitF] || Sesi.me.unit)}" disabled></label>`;
+    const tgl = (n, label, def) => `<label class="f">${label} <b>*</b><input class="inp" type="date" name="${n}" value="${esc(s[n] || def)}" ${!s[n] && def ? 'data-bawaan="1"' : ''} required></label>`;
+    const pilihJenis = `<label class="f">Jenis<select class="inp" name="jenis">${opsi((ref.jenis || []).map(j => j.nama), s.jenis, '—')}</select></label>`;
     const sifat = `<div><label class="f">Sifat Surat</label><div class="seg" id="sifat">${['Biasa', 'Penting', 'Segera', 'Rahasia'].map(v => `<button type="button" class="${(s.sifat || 'Biasa') === v ? 'on' : ''}">${v}</button>`).join('')}</div></div>`;
+    const perihal = `<label class="f">Perihal <b>*</b><textarea class="inp" name="perihal" required>${esc(s.perihal || '')}</textarea></label>`;
+    const lampiran = `<div><label class="f">Lampiran</label><div class="stepper"><button type="button" class="ikonbtn" data-l="-1" aria-label="Kurangi">${ik('minus')}</button><input name="lampiran" value="${esc(s.lampiran || 0)}" inputmode="numeric" style="width:40px;text-align:center;border:0;background:none;font-weight:700"><button type="button" class="ikonbtn" data-l="1" aria-label="Tambah">${ik('plus')}</button></div></div>`;
     const identitas = masuk ? `<div class="g2">${tgl('tgl_diterima', 'Tgl. Diterima', now)}${tgl('tgl_surat', 'Tgl. Surat', '')}</div>
-      ${inp('no_surat', 'Nomor Surat', 1, 'placeholder="012/UN9.1.4/TU/2026"')}${inp('asal_surat', 'Asal Surat', 1)}
-      <label class="f">Perihal <b>*</b><textarea class="inp" name="perihal" required>${esc(s.perihal || '')}</textarea></label>`
+      ${inp('no_surat', 'Nomor Surat', 1, 'placeholder="012/UN9.1.4/TU/2026"')}${inp('asal_surat', 'Asal Surat', 1)}${perihal}
+      <div class="g2">${pilihJenis}${lampiran}</div>${sifat}
+      <label class="f">Keterangan<input class="inp" name="keterangan" value="${esc(s.keterangan || '')}" placeholder="Pembawa Surat, No WA" maxlength="200"></label>`
       : `${q.id ? `<div class="kartu"><span class="kecil muted">Nomor Surat</span><div class="mono" style="font-size:15px">${esc(s.no_surat)}</div></div>` : `<div class="kartu" style="background:var(--out-bg);color:var(--out)"><span class="kecil">Nomor Surat</span><div class="mono" id="pratinjauNo" style="font-size:15px">…</div><span class="kecil">Dibuat otomatis saat disimpan</span></div>
       <label class="f">Nomor dari aplikasi penomoran<input class="inp mono" name="no_surat" placeholder="Kosongkan untuk nomor otomatis"></label>`}
-      ${tgl('tgl_surat', 'Tgl. Surat', now)}${inp('tujuan', 'Tujuan', 1)}<label class="f">Perihal <b>*</b><textarea class="inp" name="perihal" required>${esc(s.perihal || '')}</textarea></label>`;
+      <div class="g2">${tgl('tgl_surat', 'Tgl. Surat', now)}${pilihJenis}</div>${inp('tujuan', 'Tujuan', 1)}${perihal}
+      <label class="f">Penandatangan<input class="inp" name="penandatangan" list="dttd" value="${esc(s.penandatangan || '')}"><datalist id="dttd">${(ref.penandatangan || []).map(p => `<option value="${esc(p.nama)}">`).join('')}</datalist></label>${sifat}`;
     return `<form id="fSurat" class="tumpuk" data-jenis="${masuk ? 'masuk' : 'keluar'}" data-kat="${masuk ? KAT[kunciKat(q)].kategori : ''}" data-id="${esc(q.id)}" novalidate><div class="banner" id="ganda" hidden></div>
-    <div class="kartu tumpuk"><h3>Identitas Surat</h3>${identitas}
-      <div class="g2"><label class="f">Jenis<select class="inp" name="jenis">${opsi(jenis, s.jenis, '—')}</select></label><label class="f">Klasifikasi${!masuk && !q.id && (Sesi.boot.atur.format_nomor || '').includes('{kode_klasifikasi}') ? ' <b>*</b>' : ''}<select class="inp" name="klasifikasi" ${!masuk && !q.id && (Sesi.boot.atur.format_nomor || '').includes('{kode_klasifikasi}') ? 'required' : ''}>${opsi(klas, s.klasifikasi, '—')}</select></label></div>${sifat}
-      ${masuk ? `<div class="g2">${unit}<div><label class="f">Lampiran</label><div class="stepper"><button type="button" class="ikonbtn" data-l="-1" aria-label="Kurangi">${ik('minus')}</button><input name="lampiran" value="${esc(s.lampiran || 0)}" inputmode="numeric" style="width:40px;text-align:center;border:0;background:none;font-weight:700"><button type="button" class="ikonbtn" data-l="1" aria-label="Tambah">${ik('plus')}</button></div></div></div>`
-        : `${unit}<label class="f">Penandatangan<input class="inp" name="penandatangan" list="dttd" value="${esc(s.penandatangan || '')}"><datalist id="dttd">${(ref.penandatangan || []).map(p => `<option value="${esc(p.nama)}">`).join('')}</datalist></label>`}
-    </div>
-    ${masuk && kunciKat(q) ? formPinjam(kunciKat(q), bacaDetail(s)) : ''}
+    ${pinjam ? formPinjam(s, bacaDetail(s), data[data.length - 1], admin, now, bus) : `<div class="kartu tumpuk"><h3>Identitas Surat</h3>${identitas}</div>`}
     <div class="kartu tumpuk" id="lampiran"></div>
+    ${pinjam ? `<div class="kartu"><label class="f">Catatan Admin / No. Disposisi<input class="inp" name="detail_catatan_admin" value="${esc(bacaDetail(s).catatan_admin || '')}" placeholder="Disposisi WR II No. 12/2026"></label></div>` : ''}
     <div class="kaki-form"><button type="button" class="btn polos" data-aksi="kembali">Batal</button><button class="btn utama" id="simpan">Simpan</button></div></form>`;
   },
   pasang(el, h, q) {
     Lampiran.kosongkan(); gambarLampiran();
     Data.prefetch([['masuk.list', {}]]);
     const f = $('#fSurat');
+    // penanda kirim ulang: bila jaringan putus lalu disimpan lagi, booking tidak menjadi ganda
+    f.dataset.token = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const formRuang = f.dataset.kat === 'Gedung' || f.dataset.kat === 'Bus';
+    if (formRuang) pasangFormPinjam(f, h[h.length - 1], f.dataset.kat === 'Bus');
     const pratinjau = debounce(async () => {
       const p = $('#pratinjauNo'); if (!p) return;
-      try { p.textContent = (await API.panggil('keluar.pratinjau', { unit: f.unit_pembuat ? f.unit_pembuat.value : '', klasifikasi: f.klasifikasi.value, tgl: f.tgl_surat.value }, { diam: true })).data.no_surat; } catch (e) { p.textContent = '—'; }
+      try { p.textContent = (await API.panggil('keluar.pratinjau', { tgl: f.tgl_surat.value }, { diam: true })).data.no_surat; } catch (e) { p.textContent = '—'; }
     }, 150);
     pratinjau();
     f.addEventListener('click', e => {
       const sf = e.target.closest('#sifat button'); if (sf) { $$('#sifat button').forEach(x => x.classList.toggle('on', x === sf)); gambarLampiran(); }
       const l = e.target.closest('[data-l]'); if (l) f.lampiran.value = Math.max(0, (+f.lampiran.value || 0) + +l.dataset.l);
     });
-    // nomor diisi sendiri: klasifikasi tidak lagi wajib
-    const wajibKlas = f.klasifikasi.required;
-    if (f.dataset.jenis === 'keluar' && f.no_surat) f.no_surat.addEventListener('input', () => { f.klasifikasi.required = wajibKlas && !f.no_surat.value.trim(); });
-    f.addEventListener('input', e => { e.target.classList.remove('ai', 'salah'); if (e.target.name === 'no_surat' || e.target.name === 'asal_surat') cekGanda(); });
-    f.addEventListener('change', e => { if (['klasifikasi', 'unit_pembuat', 'tgl_surat'].includes(e.target.name)) pratinjau(); });
+    f.addEventListener('input', e => { e.target.classList.remove('ai', 'salah'); delete e.target.dataset.bawaan; if (['no_surat', 'asal_surat', 'detail_instansi'].includes(e.target.name)) cekGanda(); });
+    f.addEventListener('change', e => { if (e.target.name === 'tgl_surat') pratinjau(); });
     f.onsubmit = ev => {
       ev.preventDefault();
       // perihal permohonan peminjaman diisi otomatis bila dikosongkan
-      if (f.detail_fasilitas && !f.perihal.value.trim() && f.detail_fasilitas.value.trim()) f.perihal.value = 'Permohonan pemakaian ' + f.detail_fasilitas.value.trim() + (f.detail_acara.value.trim() ? ' – ' + f.detail_acara.value.trim() : '');
+      if (f.detail_fasilitas && f.perihal && !f.perihal.value.trim() && f.detail_fasilitas.value.trim()) f.perihal.value = 'Permohonan pemakaian ' + f.detail_fasilitas.value.trim() + (f.detail_acara.value.trim() ? ' – ' + f.detail_acara.value.trim() : '');
       const kurang = $$('[required]', f).filter(i => !i.value.trim());
       kurang.forEach(i => i.classList.add('salah'));
       if (kurang.length) { kurang[0].focus(); return toast('Lengkapi isian bertanda bintang.', 'bad'); }
+      if (f.detail_tgl_mulai && f.detail_tgl_selesai.value < f.detail_tgl_mulai.value) { f.detail_tgl_selesai.classList.add('salah'); return toast('Tanggal selesai harus sama atau sesudah tanggal mulai.', 'bad'); }
       const jenis = f.dataset.jenis, d = Object.fromEntries(new FormData(f).entries());
-      d.id = f.dataset.id; d.sifat = $('#sifat .on').textContent;
+      d.id = f.dataset.id; if ($('#sifat .on')) d.sifat = $('#sifat .on').textContent;
+      if (formRuang) d.token = f.dataset.token;
       if (f.dataset.kat) d.kategori = f.dataset.kat;
       Object.keys(d).filter(k => k.startsWith('detail_')).forEach(k => { (d.detail = d.detail || {})[k.slice(7)] = d[k]; delete d[k]; });
       sibuk($('#simpan'), async () => {
@@ -273,8 +312,14 @@ HAL.catat = {
           const berkas = await paketBerkas(); if (berkas) d.berkas = berkas;
           const kirim = () => tulis(jenis + '.simpan', d, { batasMs: 120000, sesudah: [[jenis + '.list', {}], ['dash.data', {}]] });
           let hasil;
-          try { hasil = await kirim(); }
-          catch (er) { if (er.code !== 'DUPLICATE' || !await yakin(er.message + ' Tetap simpan?', 'Tetap simpan')) throw er; d.paksa = true; hasil = await kirim(); }
+          for (;;) {
+            try { hasil = await kirim(); break; }
+            catch (er) {
+              if (er.code === 'DUPLICATE' && !d.paksa && await yakin(er.message + ' Tetap simpan?', 'Tetap simpan')) d.paksa = true;
+              else if (er.code === 'SIM_OFFLINE' && !d.id && !d.tanpaSim && await yakin(er.message + ' Simpan di Agenda Surat saja? Jadwalnya harus diinput sendiri di SIM-Gedung.', 'Simpan di Agenda saja')) d.tanpaSim = true;
+              else throw er;
+            }
+          }
           Lampiran.kosongkan();
           Router.ganti(`#/surat/${jenis}/${hasil.id}`);
         } catch (er) {

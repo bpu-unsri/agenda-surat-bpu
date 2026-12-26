@@ -61,7 +61,7 @@ async function sibuk(btn, fn) {
 }
 
 /* ---------- klien API ---------- */
-const BACA = {}; 'auth.boot dash.data masuk.list keluar.list surat.detail disp.list notif.list notif.inapp keluar.pratinjau berkas.ambil pengguna.list atur.ambil log.list ai.list ai.katalog'.split(' ').forEach(a => BACA[a] = 1);
+const BACA = {}; 'auth.boot dash.data masuk.list keluar.list surat.detail disp.list notif.list notif.inapp keluar.pratinjau berkas.ambil pengguna.list atur.ambil log.list ai.list ai.katalog gedung.daftar'.split(' ').forEach(a => BACA[a] = 1);
 class ApiError extends Error { constructor(code, message, fields) { super(message || 'Terjadi kesalahan.'); this.code = code || 'SERVER'; this.fields = fields; } }
 let muatJalan = 0;
 function progres(n) { muatJalan += n; $('#progres').className = muatJalan > 0 ? 'jalan' : ''; }

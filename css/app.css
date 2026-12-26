@@ -55,7 +55,7 @@ body:not(.masuk) #samping,body:not(.masuk) #bawah{display:none!important}
  .samping-induk[aria-expanded=true] .panah{transform:rotate(90deg)}
  .samping-sub{display:flex;flex-direction:column;gap:inherit;margin-left:18px;padding-left:5px;border-left:2px solid var(--border)}
  .samping-sub[hidden]{display:none}
- #samping .samping-sub a{gap:8px;padding:0 8px;white-space:nowrap}
+ #samping .samping-sub a{gap:8px;padding:0 8px;white-space:nowrap;font-size:14px}
  #samping a:hover{background:var(--hover)}#samping a.on{background:var(--primary);color:#fff}
  #isi{max-width:1040px;padding:24px 28px 48px}
  #isi.sempit{max-width:720px}
@@ -85,6 +85,7 @@ a.on,.seg>a{text-decoration:none}
 .baris{display:flex;align-items:center;gap:8px}.antara{justify-content:space-between}.tumbuh{flex:1}.bungkus{flex-wrap:wrap}
 .tumpuk{display:flex;flex-direction:column;gap:12px}
 .kartu{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--sh);padding:12px 14px;display:block}
+.kartu.baris{display:flex}
 a.kartu:active,.klik:active{background:var(--hover);transform:scale(.995)}
 .daftar{display:grid;gap:10px}
 @media(min-width:900px){.daftar{grid-template-columns:repeat(2,minmax(0,1fr))}.daftar>.kosong{grid-column:1/-1}}
