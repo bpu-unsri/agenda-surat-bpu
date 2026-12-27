@@ -161,6 +161,7 @@ function formPinjam(s, d, g, admin, now, bus) {
     <div class="g2">${det('pemohon', 'Nama Peminjam', 1)}${det('no_hp', 'No. WhatsApp', 1, 'type="tel" inputmode="tel"')}</div>
     <div class="g2"><label class="f">Kategori${bintang}<select class="inp" name="detail_kategori_peminjam" ${mati}>${[['Internal Unsri', 'Internal UNSRI'], ['Umum', 'Umum / Eksternal']].map(([v, t]) => `<option value="${v}" ${v === kategori ? 'selected' : ''}>${t}</option>`).join('')}</select></label>${det('instansi', 'Instansi / Unit', 1, '', s.asal_surat)}</div>
     ${det('acara', 'Nama Acara', 1)}
+    ${inp('perihal', 'Perihal Surat', 0, s.perihal, 'maxlength="500" placeholder="Kosongkan untuk perihal otomatis"')}
     ${bus ? det('tujuan_perjalanan', 'Tujuan Perjalanan') + `<div class="g2">${det('jam_berangkat', 'Jam Berangkat', 0, 'type="time"')}${det('jumlah_penumpang', 'Jumlah Penumpang', 0, 'type="number" min="0"')}</div>` : ''}
     <div class="g2">${inp('no_surat', 'Nomor Surat Permohonan', 0, s.no_surat === '-' ? '' : s.no_surat, 'placeholder="2408/UN9.FT/SB2.AF.AF1/2026"')}${inp('tgl_surat', 'Tanggal Surat', 0, s.tgl_surat || now, 'type="date"' + (s.id ? '' : ' data-bawaan="1"'))}</div>
     <div class="g2">${det('tgl_mulai', 'Tanggal Mulai', 1, 'type="date"', now)}${det('tgl_selesai', 'Tanggal Selesai', 1, 'type="date"', now)}</div>
