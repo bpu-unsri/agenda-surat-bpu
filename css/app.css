@@ -192,3 +192,12 @@ table.t th{background:var(--surface);font-weight:600;white-space:nowrap}
 }
 
 .t-surya,html[data-tema=gelap] .t-bulan{display:none}html[data-tema=gelap] .t-surya{display:inline}
+
+/* mode gelap: halaman Penyedia AI */
+html[data-tema=gelap]{color-scheme:dark}
+html[data-tema=gelap] .ais,html[data-tema=gelap] .ais-lapis{--ais-card:var(--card);--ais-ink:var(--ink);--ais-mut:var(--muted);--ais-line:var(--border);--ais-sub:var(--hover);
+--ais-acc-soft:rgba(245,166,35,.25);--ais-ok-ink:#BBF7D0;--ais-ok-soft:#14432A;--ais-bad-ink:#FECACA;--ais-bad-soft:#4C1D1D;--ais-warn-ink:#FEF08A;--ais-warn-soft:#4A3A0A;--ais-blue-ink:#BFDBFE;--ais-blue-soft:#1E3A5F;--track:#475569}
+html[data-tema=gelap] .ais-btn,html[data-tema=gelap] .ais-select,html[data-tema=gelap] .ais-input{background-color:#0F172A;color:var(--ink);border-color:var(--border)}
+html[data-tema=gelap] .ais-select option,html[data-tema=gelap] .ais-select optgroup{background:#0F172A;color:#F1F5F9}
+html[data-tema=gelap] .ais-btn.gelap,html[data-tema=gelap] .ais-chip.gelap,html[data-tema=gelap] .ais-toast{background:var(--primary);border-color:var(--primary);color:#fff}
+html[data-tema=gelap] .ais-btn.bahaya{background:#4C1D1D;color:#FECACA}

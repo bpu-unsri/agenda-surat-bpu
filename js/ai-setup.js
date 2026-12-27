@@ -137,7 +137,7 @@
         <div>
           <div class="ais-baris"><span class="ais-chip gelap">#${i + 1}</span><span class="ais-nama">${esc(p.penyedia)}</span>${p.dingin ? '<span class="ais-chip warn">jeda kuota</span>' : ''}${p.punyaKunci ? '<span class="ais-chip ok">kunci tersimpan</span>' : '<span class="ais-chip bad">kunci belum diisi</span>'}${p.aktif ? '' : '<span class="ais-chip">nonaktif</span>'}</div>
           <div class="ais-model"><label class="ais-label" for="aisM-${esc(p.id)}">Model AI · ${esc(p.jenis === 'gemini' ? 'Gemini API' : 'OpenAI-compatible')}</label>
-            ${(m.langsung || []).length > 25 ? `<input class="ais-input" data-cari="${esc(p.id)}" placeholder="Cari model (mis. vision, free, flash)…" value="${esc(CARI[p.id] || '')}" style="height:36px">` : ''}
+            ${(m.langsung || []).length > 25 ? `<input class="ais-input" type="search" name="cari-model" autocomplete="off" data-cari="${esc(p.id)}" placeholder="Cari model (mis. vision, free, flash)…" value="${esc(CARI[p.id] || '')}" style="height:36px">` : ''}
             <div class="ais-pilih"><select class="ais-select" id="aisM-${esc(p.id)}" data-model="${esc(p.id)}">${opsiModel(p)}</select><button class="ais-btn ikon" data-muat="${esc(p.id)}" title="Muat ulang daftar model dari penyedia" aria-label="Muat ulang daftar model">${o.ikon('muat')}</button></div>
             <div class="ais-baris" data-lain="${esc(p.id)}" hidden><input class="ais-input mono ais-grow" placeholder="ID model persis, mis. ${esc((rek(p)[0] || { id: 'nama-model' }).id)}" style="height:38px"><button class="ais-btn kecil gelap" data-pakai="${esc(p.id)}">Pakai</button></div>
             <div class="ais-ket" data-ket="${esc(p.id)}">${ketModel(p)}</div></div>
@@ -145,7 +145,7 @@
           ${p.errTerakhir ? `<div class="ais-err">${esc(p.errTerakhir)}</div>` : ''}${p.batas ? `<div class="ais-ket" style="margin-top:4px">${esc(p.batas)}</div>` : ''}
         </div>
         <div class="ais-sisi">
-          <div class="ais-baris" style="flex-wrap:nowrap"><input class="ais-input" type="password" data-kunci="${esc(p.id)}" placeholder="${p.punyaKunci ? esc(p.kunci) + ' (isi untuk ganti)' : 'Tempel kunci API'}" autocomplete="off" style="height:40px"><button class="ais-btn kecil gelap" data-simpankunci="${esc(p.id)}">Simpan</button></div>
+          <div class="ais-baris" style="flex-wrap:nowrap"><input class="ais-input" type="password" data-kunci="${esc(p.id)}" name="kunci-api-${esc(p.id)}" placeholder="${p.punyaKunci ? esc(p.kunci) + ' (isi untuk ganti)' : 'Tempel kunci API'}" autocomplete="new-password" style="height:40px"><button class="ais-btn kecil gelap" data-simpankunci="${esc(p.id)}">Simpan</button></div>
           ${p.kunciUrl ? `<a class="ais-tautan" href="${esc(p.kunciUrl)}" target="_blank" rel="noopener">Dapatkan kunci API ${esc(p.penyedia)} ${o.ikon('tautan')}</a>` : ''}
           <div class="ais-baris"><span class="ais-ket ais-grow">Aktif</span><label class="ais-switch"><input type="checkbox" data-aktif="${esc(p.id)}" ${p.aktif ? 'checked' : ''}><span></span></label><button class="ais-btn kecil" data-uji="${esc(p.id)}">${o.ikon('uji')} Uji</button><button class="ais-btn ikon kecil" data-ubah="${esc(p.id)}" aria-label="Ubah penyedia">${o.ikon('ubah')}</button></div>
         </div></div>`;
