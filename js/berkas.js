@@ -165,8 +165,8 @@ function formPinjam(s, d, g, admin, now, bus) {
     ${bus ? det('tujuan_perjalanan', 'Tujuan Perjalanan') + `<div class="g2">${det('jam_berangkat', 'Jam Berangkat', 0, 'type="time"')}${det('jumlah_penumpang', 'Jumlah Penumpang', 0, 'type="number" min="0"')}</div>` : ''}
     <input type="hidden" name="detail_biaya" value="${esc(d.biaya || '0')}" ${mati}><input type="hidden" name="detail_keputusan" value="${esc(status)}" ${mati}>
     <div id="boxNomor" ${status === 'Disetujui' ? '' : 'hidden'}>${det('nomor_balasan', 'Nomor Surat Balasan (dari aplikasi penomoran)', 0, 'placeholder="0502/UN9.BPU/SB3.BPU3/2026"' + (status === 'Disetujui' && !diputus ? ' required' : ''))}</div></div>
-    <div class="kartu tumpuk"><h3>Catatan Admin</h3>
-    <div class="g2">${det('pemohon', 'Nama Peminjam', 1)}${det('no_hp', 'No. WhatsApp', 1, 'type="tel" inputmode="tel"')}</div>
+    <div class="kartu tumpuk">
+    <div class="g2">${det('pemohon', 'PIC Peminjam', 1)}${det('no_hp', 'No. WhatsApp', 1, 'type="tel" inputmode="tel"')}</div>
     <label class="f">Catatan Admin / No. Disposisi<input class="inp" name="detail_catatan_admin" value="${esc(d.catatan_admin || '')}" placeholder="Disposisi WR II No. 12/2026"></label></div>`;
 }
 /* total biaya = tarif gedung × jumlah hari, dan kotak nomor balasan mengikuti status */
