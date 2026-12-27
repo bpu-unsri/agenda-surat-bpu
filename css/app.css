@@ -129,7 +129,7 @@ mark{background:var(--warn-bg);color:var(--warn);border-radius:3px}
 @keyframes sk{to{background-position:-200% 0}}
 /* beranda */
 .ringkas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:900px){.ringkas{grid-template-columns:repeat(4,1fr)}.dua{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}}
+@media(min-width:900px){.ringkas{grid-template-columns:repeat(3,1fr)}.dua{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}}
 .ringkas .kotak{width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
 .ringkas strong{display:block;font:700 28px/34px PJS;margin-top:10px;font-variant-numeric:tabular-nums}
 .grafik{width:100%;height:150px;display:block}.grafik text{font:11px PJS;fill:var(--muted)}

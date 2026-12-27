@@ -51,7 +51,7 @@ HAL.beranda = {
     const kotak = (h, kls, ikon, lencana, angka, label) => `<a class="kartu" href="${h}"><div class="baris antara"><span class="kotak ${kls}">${ik(ikon)}</span>${lencana}</div><strong>${angka}</strong><span class="kecil muted">${label}</span></a>`;
     return `<div class="tumpuk"><div><h1>${salam}, ${esc(Sesi.me.nama.split(' ')[0])}</h1><p class="kecil muted">${tgl}${Sesi.me.unit ? ' • ' + esc(Sesi.me.unit) : ''}</p></div>
     <div class="ringkas">
-      ${kotak('#/surat', 'c-in', 'masuk', persen(d.masuk, d.masukLalu), d.masuk, 'Surat Masuk Bulan Ini')}
+      ${[['', 'Umum', 'Surat Masuk'], ['gedung', 'Gedung', 'Peminjaman Gedung'], ['bus', 'Bus', 'Peminjaman Bus']].map(([k, x, label]) => { const v = (d.per || {})[x] || { n: 0, lalu: 0 }; return kotak('#/surat' + (k ? '?k=' + k : ''), 'c-in', KAT[k].ikon, persen(v.n, v.lalu), v.n, label + ' Bulan Ini'); }).join('')}
       ${kotak('#/surat?tab=keluar', 'c-out', 'keluar', persen(d.keluar, d.keluarLalu), d.keluar, 'Surat Keluar Bulan Ini')}
       ${kotak('#/disposisi?s=Semua', 'c-warn', 'jam', '<span class="kecil muted">Aktif</span>', d.belum, 'Disposisi Belum Selesai')}
       ${kotak('#/disposisi?s=Semua', 'c-dng', 'awas', d.tempo ? '<span class="chip c-dng">Segera</span>' : '', d.tempo, 'Jatuh Tempo')}

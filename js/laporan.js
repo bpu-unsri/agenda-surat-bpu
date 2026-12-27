@@ -41,9 +41,9 @@ const ttd = () => { const a = Sesi.boot.atur, t = new Intl.DateTimeFormat('id-ID
 
 function barisAgenda(list, masuk, disp) {
   const per = {}; disp.forEach(d => (per[d.id_surat] = per[d.id_surat] || []).push(d.kepada_nama + ' (' + d.status + ')'));
-  return list.slice().sort((a, b) => a.no_agenda < b.no_agenda ? -1 : 1).map(s => [s.no_agenda, tglPendek(masuk ? s.tgl_diterima : s.tgl_surat), s.no_surat, tglPendek(s.tgl_surat), masuk ? s.asal_surat : s.tujuan, s.perihal, [(per[s.id] || []).join('; ') || s.status, s.keterangan].filter(Boolean).join(' · ')]);
+  return list.slice().sort((a, b) => a.no_agenda < b.no_agenda ? -1 : 1).map(s => [s.no_agenda, tglPendek(masuk ? s.tgl_diterima : s.tgl_surat), s.no_surat, tglPendek(s.tgl_surat), masuk ? s.asal_surat : s.tujuan, s.perihal, (per[s.id] || []).join('; ') || s.status]);
 }
-const kepalaAgenda = masuk => ['No. Agenda', masuk ? 'Tgl. Diterima' : 'Tgl. Dibuat', 'No. Surat', 'Tgl. Surat', masuk ? 'Asal' : 'Tujuan', 'Perihal', 'Disposisi / Keterangan'];
+const kepalaAgenda = masuk => ['No. Agenda', masuk ? 'Tgl. Diterima' : 'Tgl. Dibuat', 'No. Surat', 'Tgl. Surat', masuk ? 'Asal' : 'Tujuan', 'Perihal', 'Disposisi / Status'];
 const tabel = (kepala, baris) => `<table class="t"><thead><tr>${kepala.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${baris.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${kepala.length}">Tidak ada data.</td></tr>`}</tbody></table>`;
 const muatSemua = () => [['masuk.list', {}], ['keluar.list', {}], ['disp.list', {}]];
 

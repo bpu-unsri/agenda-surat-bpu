@@ -602,7 +602,12 @@ A['dash.data'] = { cache: true, fn: function (ctx) {
   var hit = function (arr, f, b) { return arr.filter(function (s) { return String(s[f]).slice(0, 7) === b; }).length; };
   var tren = bln.map(function (b) { return { bulan: b, masuk: hit(m, 'tgl_diterima', b), keluar: hit(k, 'tgl_surat', b) }; });
   var buka = A['disp.list'].fn(ctx).filter(function (d) { return d.status !== 'Selesai'; });
-  return { masuk: tren[5].masuk, masukLalu: tren[4].masuk, keluar: tren[5].keluar, keluarLalu: tren[4].keluar, belum: buka.length,
+  var per = {};
+  ['Umum', 'Gedung', 'Bus'].forEach(function (x) {
+    var d = m.filter(function (s) { return (s.kategori === 'Gedung' || s.kategori === 'Bus' ? s.kategori : 'Umum') === x; });
+    per[x] = { n: hit(d, 'tgl_diterima', bln[5]), lalu: hit(d, 'tgl_diterima', bln[4]) };
+  });
+  return { per: per, masuk: tren[5].masuk, masukLalu: tren[4].masuk, keluar: tren[5].keluar, keluarLalu: tren[4].keluar, belum: buka.length,
     tempo: buka.filter(function (d) { return d.batas_waktu && d.batas_waktu <= now; }).length, tren: tren, tindakan: buka.slice(0, 5),
     tugas: buka.filter(function (d) { return d.milikku; }).length };
 } };
