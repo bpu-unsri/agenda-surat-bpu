@@ -217,12 +217,15 @@ const Kerangka = {
     } else {
       const b = Sesi.boot.belum;
       atas.innerHTML = `<a class="merek" href="#/beranda"><span class="logo">${ik('surat')}</span>Agenda Surat</a>
+      ${tombolTema()}
       <a class="ikonbtn" href="#/cari" aria-label="Cari">${ik('cari')}</a>
       <a class="ikonbtn" href="#/notifikasi" aria-label="Notifikasi" data-badge>${ik('lonceng')}${b ? `<span class="lencana">${b}</span>` : ''}</a>
       <a class="avatar" href="#/profil" aria-label="Profil">${esc(inisial(Sesi.me.nama))}</a>`;
     }
   }
 };
+
+const tombolTema = gaya => `<button type="button" class="ikonbtn" data-aksi="tema" aria-label="Ganti mode gelap/terang" title="Mode gelap/terang"${gaya ? ` style="${gaya}"` : ''}><svg class="t-bulan" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="t-surya" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></svg></button>`;
 
 /* ---------- router instan ---------- */
 const HAL = {};

@@ -7,6 +7,7 @@ const opsi = (arr, pilih, awal) => (awal != null ? `<option value="">${esc(awal)
 /* ---------- masuk ---------- */
 function halMasuk(el) {
   el.innerHTML = `<div class="masuk-hal"><form class="kartu" id="fMasuk">
+    ${tombolTema('justify-self:end;align-self:flex-end')}
     <div style="text-align:center;display:grid;justify-items:center;gap:6px"><span class="logo" style="width:48px;height:48px">${ik('surat2')}</span><h1>Agenda Surat</h1><p class="kecil muted">Masuk untuk mengelola surat ${esc(Simpan.get('as_instansi') || 'BPU')}</p></div>
     <label class="f">Email<input class="inp" name="email" autocomplete="username" required></label>
     <label class="f">Kata Sandi<span class="baris" style="position:relative"><input class="inp" type="password" name="sandi" autocomplete="current-password" required><button type="button" class="ikonbtn" id="intip" aria-label="Lihat sandi" style="position:absolute;right:2px;bottom:0">${ik('mata')}</button></span></label>
@@ -16,19 +17,12 @@ function halMasuk(el) {
     <p class="kecil muted" style="text-align:center">Sistem Persuratan Resmi • PWA</p></div>`;
   $('#intip').onclick = () => { const i = $('[name=sandi]'); i.type = i.type === 'password' ? 'text' : 'password'; };
   $('#lupa').onclick = () => toast('Hubungi Superadmin untuk membuat kata sandi baru.');
+  pasangGoogle($('#fMasuk'));
   $('#fMasuk').onsubmit = e => {
     e.preventDefault(); const f = e.target;
     sibuk($('.btn.utama', f), async () => {
       try {
-        Data.hapusSemua();
-        // login + kerangka + beranda dalam satu panggilan
-        const res = await API.panggil('auth.login', { email: f.email.value, sandi: f.sandi.value }, { sesudah: [['auth.boot', {}], ['dash.data', {}]] });
-        API.setToken(res.data.token);
-        const [boot, dash] = res.sesudah || [];
-        if (boot && boot.ok) Sesi.terapkan(boot.data); else await Sesi.muat();
-        if (dash && dash.ok) Data.c[Data.kunci('dash.data', {})] = { d: dash.data, t: Date.now() };
-        if (location.hash && location.hash !== '#/') Router.tampil(); else Router.ke('#/beranda');
-        prefetchUtama();
+        await masukDengan('auth.login', { email: f.email.value, sandi: f.sandi.value });
       } catch (er) { toast(er.message, 'bad'); }
     });
   };
@@ -342,3 +336,30 @@ AKSI.bukaMasuk = el => {
 AKSI.tema = () => { const t = document.documentElement.dataset.tema === 'gelap' ? 'terang' : 'gelap'; document.documentElement.dataset.tema = t; Simpan.set('as_tema', t); };
 AKSI.pasang = () => { if (promptPasang) { promptPasang.prompt(); promptPasang = null; } else toast('Buka menu peramban lalu pilih "Tambahkan ke layar utama". Di iPhone: tombol Bagikan → Tambah ke Layar Utama.'); };
 AKSI.keluar = async () => { if (!await yakin('Keluar dari akun ini?', 'Keluar')) return; Sesi.bersih(); history.replaceState(null, '', '#/'); Router.tampil(); };
+
+async function masukDengan(aksi, isi) {
+        Data.hapusSemua();
+        // login + kerangka + beranda dalam satu panggilan
+        const res = await API.panggil(aksi, isi, { sesudah: [['auth.boot', {}], ['dash.data', {}]] });
+        API.setToken(res.data.token);
+        const [boot, dash] = res.sesudah || [];
+        if (boot && boot.ok) Sesi.terapkan(boot.data); else await Sesi.muat();
+        if (dash && dash.ok) Data.c[Data.kunci('dash.data', {})] = { d: dash.data, t: Date.now() };
+        if (location.hash && location.hash !== '#/') Router.tampil(); else Router.ke('#/beranda');
+        prefetchUtama();
+}
+async function pasangGoogle(form) {
+  try {
+    const id = (await API.panggil('auth.config', {})).data.googleClientId;
+    if (!id) return;
+    const pasang = () => {
+      if (!form.isConnected) return;
+      const el = document.createElement('div'); el.style.cssText = 'display:flex;justify-content:center;margin-top:12px';
+      form.appendChild(el);
+      google.accounts.id.initialize({ client_id: id, callback: r => masukDengan('auth.google', { idToken: r.credential }).catch(er => toast(er.message, 'bad')) });
+      google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', width: 280, text: 'signin_with', locale: 'id' });
+    };
+    if (window.google && google.accounts) return pasang();
+    const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = pasang; document.head.appendChild(sc);
+  } catch (e) { /* mode demo atau backend lama: tombol tidak ditampilkan */ }
+}

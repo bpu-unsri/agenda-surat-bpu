@@ -190,3 +190,5 @@ table.t th{background:var(--surface);font-weight:600;white-space:nowrap}
  #cetak thead{display:table-header-group}#cetak tr{break-inside:avoid}
  #cetak .ttd{margin-top:28px;margin-left:auto;width:240px;text-align:center;break-inside:avoid}
 }
+
+.t-surya,html[data-tema=gelap] .t-bulan{display:none}html[data-tema=gelap] .t-surya{display:inline}
