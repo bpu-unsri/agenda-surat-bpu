@@ -164,7 +164,7 @@ function formPinjam(s, d, g, admin, now, bus) {
     ${inp('perihal', 'Perihal Surat', 0, s.perihal, 'maxlength="500" placeholder="Kosongkan untuk perihal otomatis"')}
     ${bus ? det('tujuan_perjalanan', 'Tujuan Perjalanan') + `<div class="g2">${det('jam_berangkat', 'Jam Berangkat', 0, 'type="time"')}${det('jumlah_penumpang', 'Jumlah Penumpang', 0, 'type="number" min="0"')}</div>` : ''}
     <div class="g2">${inp('no_surat', 'Nomor Surat Permohonan', 0, s.no_surat === '-' ? '' : s.no_surat, 'placeholder="2408/UN9.FT/SB2.AF.AF1/2026"')}${inp('tgl_surat', 'Tanggal Surat', 0, s.tgl_surat || now, 'type="date"' + (s.id ? '' : ' data-bawaan="1"'))}</div>
-    <div class="g2">${det('tgl_mulai', 'Tanggal Mulai', 1, 'type="date"', now)}${det('tgl_selesai', 'Tanggal Selesai', 1, 'type="date"', now)}</div>
+    <div class="g2">${det('tgl_mulai', 'Tanggal Mulai', 1, 'type="date"' + (s.id ? '' : ' data-bawaan="1"'), now)}${det('tgl_selesai', 'Tanggal Selesai', 1, 'type="date"' + (s.id ? '' : ' data-bawaan="1"'), now)}</div>
     <div class="g2">${det('biaya', 'Total Biaya (Rp)', 0, 'type="number" min="0"', '0')}<label class="f">Status Langsung${bintang}<select class="inp" name="detail_keputusan" ${mati}>${opsiStatus.map(([v, t]) => `<option value="${v}" ${v === status ? 'selected' : ''} ${v === 'Disetujui' && !admin && status !== v ? 'disabled' : ''}>${t}</option>`).join('')}</select></label></div>
     <div id="boxNomor" ${status === 'Disetujui' ? '' : 'hidden'}>${det('nomor_balasan', 'Nomor Surat Balasan (dari aplikasi penomoran)', 0, 'placeholder="0502/UN9.BPU/SB3.BPU3/2026"' + (status === 'Disetujui' && !diputus ? ' required' : ''))}</div></div>`;
 }
@@ -231,12 +231,14 @@ async function paketBerkas() {
 AKSI.bacaAi = el => sibuk(el, async () => {
   const f = $('#fSurat');
   const kirim = Lampiran.pdf ? { b64: Lampiran.pdf.b64, mime: 'application/pdf' } : { b64: b64Dari(Lampiran.halaman[0].url), mime: 'image/jpeg' };
+  if (!Lampiran.pdf && Lampiran.halaman.length > 1) kirim.lanjutan = await Promise.all(Lampiran.halaman.slice(1, 3).map(async h => b64Dari(keKanvas(await muatGambar(h.url), h.w, h.h, 1600).toDataURL('image/jpeg', .7))));
   const h = (await API.panggil('ai.baca', Object.assign(kirim, { sifat: ($('#sifat .on') || {}).textContent || 'Biasa' }), { batasMs: 90000 })).data;
   let terisi = 0;
-  ['no_surat', 'tgl_surat', f.dataset.jenis === 'keluar' ? 'tujuan' : 'asal_surat', 'perihal'].forEach(n => {
+  ['no_surat', 'tgl_surat', f.dataset.jenis === 'keluar' ? 'tujuan' : 'asal_surat', 'perihal', 'detail_acara', 'detail_tgl_mulai', 'detail_tgl_selesai'].forEach(n => {
     if (n === 'no_surat' && /^[\/.]/.test(h[n] || '')) return;   // nomor belum diberi nomor urut: jangan dipakai
     const i = f[n] || (n === 'asal_surat' ? f.detail_instansi : null);   // form peminjaman: asal surat = instansi
-    if (i && !i.disabled && h[n] && (!i.value.trim() || i.dataset.bawaan)) { i.value = h[n]; delete i.dataset.bawaan; i.classList.add('ai'); terisi++; }
+    const v = h[n.replace('detail_', '')];
+    if (i && !i.disabled && v && (!i.value.trim() || i.dataset.bawaan)) { i.value = v; delete i.dataset.bawaan; i.classList.add('ai'); terisi++; if (n.startsWith('detail_tgl')) i.dispatchEvent(new Event('change', { bubbles: true })); }
   });
   cekGanda();
   toast(terisi ? `${terisi} isian dibaca oleh ${h.penyedia}. Periksa kembali sebelum menyimpan.` : h.no_surat ? 'Nomor terbaca: ' + h.no_surat + ' (isian sudah terisi, tidak ditimpa).' : 'Tidak ada isian baru yang terbaca.');
