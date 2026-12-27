@@ -235,7 +235,7 @@ AKSI.bacaAi = el => sibuk(el, async () => {
   if (!Lampiran.pdf && Lampiran.halaman.length > 1) kirim.lanjutan = await Promise.all(Lampiran.halaman.slice(1, 3).map(async h => b64Dari(keKanvas(await muatGambar(h.url), h.w, h.h, 1600).toDataURL('image/jpeg', .7))));
   const h = (await API.panggil('ai.baca', Object.assign(kirim, { sifat: ($('#sifat .on') || {}).textContent || 'Biasa' }), { batasMs: 90000 })).data;
   let terisi = 0;
-  ['no_surat', 'tgl_surat', f.dataset.jenis === 'keluar' ? 'tujuan' : 'asal_surat', 'perihal', 'detail_acara', 'detail_tgl_mulai', 'detail_tgl_selesai'].forEach(n => {
+  ['no_surat', 'tgl_surat', f.dataset.jenis === 'keluar' ? 'tujuan' : 'asal_surat', 'perihal', 'detail_acara', 'detail_tgl_mulai', 'detail_tgl_selesai', 'detail_tujuan_perjalanan', 'detail_jam_berangkat'].forEach(n => {
     if (n === 'no_surat' && /^[\/.]/.test(h[n] || '')) return;   // nomor belum diberi nomor urut: jangan dipakai
     const i = f[n] || (n === 'asal_surat' ? f.detail_instansi : null);   // form peminjaman: asal surat = instansi
     const v = h[n.replace('detail_', '')];
